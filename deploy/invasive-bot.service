@@ -1,0 +1,29 @@
+# systemd-юнит бота «Инвазивные растения» (Ubuntu).
+# Установка (под root):
+#   cp deploy/invasive-bot.service /etc/systemd/system/invasive-bot.service
+#   # поправьте User= и пути /opt/invasive-bot на фактические:
+#   systemctl daemon-reload
+#   systemctl enable --now invasive-bot
+# Логи: journalctl -u invasive-bot -f  (дублируются в logs/bot.log)
+# Расположение на тест-сервере 192.168.15.166: /opt/invasive-bot (User=ubuntu).
+
+[Unit]
+Description=Invasive plants VK bot (photo and location collector)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Непривилегированный пользователь-владелец каталога /opt/invasive-bot
+# (на 192.168.15.166 — ubuntu; при установке на другой хост скорректировать)
+User=ubuntu
+WorkingDirectory=/opt/invasive-bot
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/invasive-bot/.venv/bin/python -m invasive_bot
+Restart=on-failure
+RestartSec=5
+# Секреты (.env) и данные не должны быть доступны другим пользователям
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
